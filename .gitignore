@@ -1,0 +1,6 @@
+.DS_Store
+# Sheet music stays on the iPad. Never publish it.
+*.pdf
+*.PDF
+library-private/
+loud-backup-*
