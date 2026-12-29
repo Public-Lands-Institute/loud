@@ -80,6 +80,8 @@ export async function loadBackup(file, step = () => {}) {
     next.songs[id] = s; const k = 'so:' + id; if (store.items[k]) next.items[k] = store.items[k];
     next.log = [...next.log.filter((l) => l.id !== k), ...store.log.filter((l) => l.id === k)];
   }
+  // Riffs written since the backup stay, and a riff changed since then keeps the newer version.
+  for (const [id, r] of Object.entries(store.riffs)) if (!next.riffs[id] || next.riffs[id].changed < r.changed) next.riffs[id] = r;
   if (store.settings.backedUp) next.settings.backedUp = store.settings.backedUp;
   store.load(next);
   return { restored, damaged, items: Object.keys(next.items).length, async undo() { store.undoLoad(); const keep = store.songs; await Promise.all(fresh.filter((id) => !keep[id]).map((id) => removeFile(id).catch(() => {}))); } };

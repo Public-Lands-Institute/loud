@@ -5,11 +5,11 @@ import { exerciseSong, shapesFor, strumSong, pretty } from '../music.js';
 import { TabView, strumRow, esc } from '../draw.js';
 import { store } from '../store.js';
 import { Player } from '../player.js';
-import { titleBand, heading, pieceRow, jamRow, segment, reviewBox, chordCard, chordLink, route, href } from '../ui.js';
+import { titleBand, heading, pieceRow, jamRow, segment, reviewBox, chordCard, chordLink, route, href, riffNav } from '../ui.js';
 
 export function riffsScreen() {
   const now = currentLevel().n;
-  return { title: 'Riffs', live: true, html: titleBand('Riffs and Drills', 'Drills make your fingers obey. Riffs are the reward') + `<div class="page">
+  return { title: 'Riffs', live: true, html: titleBand('Riffs and Drills', 'Drills make your fingers obey. Riffs are the reward') + `<div class="page">${riffNav('riffs')}
     ${LEVELS.map((l) => { const p = progress(l.n); return `<section class="lv${l.n === now ? ' mine' : ''}">${heading(`${l.n}. ${l.title}`, earned(l.n) ? 'Pin earned' : `${p.done} of ${p.total}`)}<p class="soft">${esc(l.sub)}</p><ul class="exlist">${levelPieces(l.n).map(pieceRow).join('')}</ul></section>`; }).join('')}
     <p class="soft gap">Nothing is locked. Jump ahead whenever you want, and come back when it gets too hard.</p></div>` };
 }

@@ -17,6 +17,7 @@ export function itemInfo(id) {
   const kind = id.slice(0, 2), key = id.slice(3), at = (x, r) => (x ? { title: x.title, link: `<a href="#/${r}/${key}">${esc(x.title)}</a>` } : null);
   if (kind === 'li') return at(pieceById(key), 'riff');
   if (kind === 'pr') return at(jamById(key), 'jam');
+  if (kind === 'my') { const r = store.riffs[key]; return at(r && { title: r.name || 'My riff' }, 'my-riff'); }
   if (kind === 'so') return at(store.songs[key], 'song');
   return null;
 }
@@ -29,6 +30,7 @@ export const answers = (id) => `<div class="answers"><button data-act="review" d
 export const reviewInner = (id) => (isDue(store.items[id], dayKey()) ? `<div class="panelbox due"><p><b>Still got it?</b> Play it once, then say how it went.</p>${answers(id)}</div>` : '');
 export const reviewBox = (id) => `<div data-review="${esc(id)}">${reviewInner(id)}</div>`;
 
+export const riffNav = (here) => `<nav class="subnav" aria-label="Riffs">${[['riffs', 'Learn'], ['my-riffs', 'My Riffs']].map(([r, t]) => `<a href="#/${r}" data-tab="1" class="${r === here ? 'here' : ''}">${t}</a>`).join('')}</nav>`;
 export const heading = (title, note = '') => `<h2 class="rule"><span>${esc(title)}</span>${note ? `<small>${esc(note)}</small>` : ''}</h2>`;
 export const titleBand = (title, sub, tag, extra = '') => `<div class="band"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${tag ? `<span class="tag">${tag}</span>` : ''}${extra}</div>`;
 

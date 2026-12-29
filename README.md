@@ -11,6 +11,7 @@ Then open http://localhost:8010
 ## Files
 
 - `js/riffs.js`: every drill, riff and jam, all written for this app
+- `js/myriffs.js`, `js/screens/myriffs.js`: riffs people write themselves, stored only on the device
 - `js/data.js`: the chords
 - `js/songlist.js`: songs to learn, names and advice only
 - `js/levels.js`: today's set, levels and pins

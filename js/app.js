@@ -9,6 +9,7 @@ import { earned } from './levels.js';
 import { chipInner, chipLabel, segInner, reviewInner, itemInfo } from './ui.js';
 import { homeScreen } from './screens/home.js';
 import { riffsScreen, riffScreen, jamsScreen, jamScreen, bestInner } from './screens/riffs.js';
+import { myRiffsScreen, myRiffScreen } from './screens/myriffs.js';
 import { chordsScreen, chordScreen, tunerScreen, basicsScreen } from './screens/tools.js';
 import { songsScreen, songScreen, songDetailsScreen, songIdeasScreen } from './screens/songs.js';
 import { settingsScreen, backedText, logScreen, coverScreen, COLORS } from './screens/more.js';
@@ -20,6 +21,7 @@ const app = { dock, offline: 'checking', offlineText: () => ({ ready: 'Ready off
 const ROUTES = {
   home: [homeScreen, 'home'], cover: [coverScreen, 'home'], settings: [() => settingsScreen(app), 'home'], log: [logScreen, 'home'],
   riffs: [riffsScreen, 'riffs'], riff: [riffScreen, 'riffs'], jams: [jamsScreen, 'jams'], jam: [jamScreen, 'jams'],
+  'my-riffs': [myRiffsScreen, 'riffs'], 'my-riff': [myRiffScreen, 'riffs'],
   songs: [songsScreen, 'songs'], song: [songScreen, 'songs'], 'song-details': [songDetailsScreen, 'songs'], 'song-ideas': [songIdeasScreen, 'songs'],
   chords: [chordsScreen, 'chords', true], chord: [chordScreen, 'chords', true], tuner: [tunerScreen, 'chords'], basics: [basicsScreen, 'chords'],
 };

@@ -4,7 +4,7 @@ const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/loud.css',
   'fonts/ArchivoBlack-Regular.ttf', 'fonts/BookAccidentals.ttf', 'fonts/RobotoCondensed.ttf',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'js/app.js', 'js/art.js', 'js/audio.js', 'js/backup.js', 'js/data.js', 'js/draw.js', 'js/drums.js', 'js/genres.js', 'js/levels.js', 'js/library.js', 'js/music.js', 'js/pitch.js', 'js/player.js', 'js/pluck.js', 'js/review.js', 'js/riffs.js', 'js/songlist.js', 'js/store.js', 'js/tabreader.js', 'js/ui.js', 'js/screens/home.js', 'js/screens/more.js', 'js/screens/riffs.js', 'js/screens/songs.js', 'js/screens/tools.js',
+  'js/app.js', 'js/art.js', 'js/audio.js', 'js/backup.js', 'js/data.js', 'js/draw.js', 'js/drums.js', 'js/genres.js', 'js/levels.js', 'js/library.js', 'js/music.js', 'js/myriffs.js', 'js/pitch.js', 'js/player.js', 'js/pluck.js', 'js/review.js', 'js/riffs.js', 'js/songlist.js', 'js/store.js', 'js/tabreader.js', 'js/ui.js', 'js/screens/home.js', 'js/screens/more.js', 'js/screens/myriffs.js', 'js/screens/riffs.js', 'js/screens/songs.js', 'js/screens/tools.js',
   'vendor/pdfjs/fonts/FoxitDingbats.pfb',
   'vendor/pdfjs/fonts/FoxitFixed.pfb',
   'vendor/pdfjs/fonts/FoxitFixedBold.pfb',
