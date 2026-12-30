@@ -1,7 +1,7 @@
 {
-  "name": "Loud",
-  "short_name": "Loud",
-  "description": "Punk guitar for beginners",
+  "name": "Fourtrack",
+  "short_name": "Fourtrack",
+  "description": "Write songs in layers, and practice",
   "id": "./",
   "start_url": "./",
   "scope": "./",

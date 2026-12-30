@@ -4,13 +4,13 @@ import { makeBackup, loadBackup } from './backup.js';
 import { setStatus, answerReview, dayKey, reviewsToday, statusOf, STATUSES, STATUS_NAMES } from './review.js';
 import { tapNotes, stopTaps } from './audio.js';
 import { midiOf } from './music.js';
-import { pieceById, LEVELS } from './riffs.js';
+import { pieceById } from './riffs.js';
 import { earned } from './levels.js';
 import { chipInner, chipLabel, segInner, reviewInner, itemInfo } from './ui.js';
 import { homeScreen } from './screens/home.js';
 import { riffsScreen, riffScreen, jamsScreen, jamScreen, bestInner } from './screens/riffs.js';
-import { myRiffsScreen, myRiffScreen } from './screens/myriffs.js';
-import { chordsScreen, chordScreen, tunerScreen, basicsScreen } from './screens/tools.js';
+import { myRiffsScreen, myRiffScreen, getScreen, newSong } from './screens/myriffs.js';
+import { chordsScreen, chordScreen, tunerScreen } from './screens/tools.js';
 import { songsScreen, songScreen, songDetailsScreen, songIdeasScreen } from './screens/songs.js';
 import { settingsScreen, backedText, logScreen, coverScreen, COLORS } from './screens/more.js';
 
@@ -20,14 +20,14 @@ const app = { dock, offline: 'checking', offlineText: () => ({ ready: 'Ready off
 
 const ROUTES = {
   home: [homeScreen, 'home'], cover: [coverScreen, 'home'], settings: [() => settingsScreen(app), 'home'], log: [logScreen, 'home'],
-  riffs: [riffsScreen, 'riffs'], riff: [riffScreen, 'riffs'], jams: [jamsScreen, 'jams'], jam: [jamScreen, 'jams'],
-  'my-riffs': [myRiffsScreen, 'riffs'], 'my-riff': [myRiffScreen, 'riffs'],
+  riffs: [riffsScreen, 'riffs'], riff: [riffScreen, 'riffs'], jams: [jamsScreen, 'riffs'], jam: [jamScreen, 'riffs'],
+  'my-riffs': [myRiffsScreen, 'my-riffs'], 'my-riff': [myRiffScreen, 'my-riffs'], get: [getScreen, 'my-riffs'],
   songs: [songsScreen, 'songs'], song: [songScreen, 'songs'], 'song-details': [songDetailsScreen, 'songs'], 'song-ideas': [songIdeasScreen, 'songs'],
-  chords: [chordsScreen, 'chords', true], chord: [chordScreen, 'chords', true], tuner: [tunerScreen, 'chords'], basics: [basicsScreen, 'chords'],
+  chords: [chordsScreen, 'chords', true], chord: [chordScreen, 'chords', true], tuner: [tunerScreen, 'chords'],
 };
 const TABS = [
-  ['home', 'Home', 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6'], ['riffs', 'Riffs', 'M13 2L5 14h6l-2 8 9-13h-6z'],
-  ['jams', 'Jam', 'M4 9c0-2 16-2 16 0v8c0 3-16 3-16 0zM4 9c0 2.500 16 2.500 16 0M3 2l7 7M21 2l-7 7'],
+  ['home', 'Home', 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6'], ['my-riffs', 'Write', 'M4 5h10M4 10h16M4 15h7M4 20h5M13 20l1-4 6-6 3 3-6 6z'],
+  ['riffs', 'Practice', 'M8 3h8l4 18H4zM12 17l5-10M6 17h12'],
   ['songs', 'Songs', 'M9 18V5l11-2v13M9 18a3 2.500 0 1 1-6 0a3 2.500 0 1 1 6 0M20 16a3 2.500 0 1 1-6 0a3 2.500 0 1 1 6 0'], ['chords', 'Tools', 'M5 4h14v16H5zM9.700 4v16M14.300 4v16M5 9.300h14M5 14.600h14'],
 ];
 
@@ -76,7 +76,7 @@ function show(restore) {
     } else { panel.classList.remove('open'); panel.inert = true; main.inert = false; scrim.hidden = true; stopTaps(); if (app.opener?.isConnected) app.opener.focus({ preventScroll: true }); }
   }
   now = want;
-  document.title = (panelScreen && want.panel ? panelScreen.title : mainScreen.title) + ' | Loud';
+  document.title = (panelScreen && want.panel ? panelScreen.title : mainScreen.title) + ' | Fourtrack';
   chrome();
 }
 function chrome() {
@@ -127,7 +127,7 @@ function changeStatus(id, to) {
   let bpm = null;
   if (to === 'complete' && id.startsWith('li:')) bpm = now.main === 'riff/' + id.slice(3) && live.main ? live.main.player.tempo : item.tempo || null;
   const p = id.startsWith('li:') && pieceById(id.slice(3)), had = p && earned(p.level);
-  const text = () => (p && !had && earned(p.level) ? `Level ${p.level} done! You earned the ${LEVELS[p.level - 1].pinName} pin.` : `${itemInfo(id).title}: ${STATUS_NAMES[to]}${bpm ? ` at ${bpm} bpm` : ''}`);
+  const text = () => (p && !had && earned(p.level) ? `Level ${p.level} is complete` : `${itemInfo(id).title}: ${STATUS_NAMES[to]}${bpm ? ` at ${bpm} bpm` : ''}`);
   changeItem(id, setStatus(item, to, dayKey(), bpm), text);
 }
 onChange((what) => {
@@ -163,7 +163,7 @@ async function importFile(input) {
   toast('Reading the backup', null, null, 60000);
   try {
     const got = await loadBackup(file, (n, all) => toast(`Loading PDF ${n} of ${all}`, null, null, 60000));
-    if (!got) { toast('That file is not a Loud backup. Nothing was changed.'); return; }
+    if (!got) { toast('That file is not a Fourtrack backup. Nothing was changed.'); return; }
     toast(`Loaded your progress${got.restored ? ` and ${count(got.restored)}` : ''}.${got.damaged ? ` ${count(got.damaged)} in the backup could not be read.` : ''}`, 'Undo', () => got.undo(), 15000);
   } catch (e) { console.warn('Could not load', e); toast(e && e.name === 'QuotaExceededError' ? 'There is not enough space on this device for the PDFs. Nothing was changed.' : 'That backup could not be read. Nothing was changed.'); } finally { backingUp = false; }
 }
@@ -177,7 +177,7 @@ async function toggle(key) {
 }
 
 const ACTIONS = {
-  back, close: closePanel, 'open-ref': () => openPanel('chords'),
+  back, close: closePanel, 'new-song': () => newSong(app), 'new-idea': () => newSong(app, true), 'open-ref': () => openPanel('chords'),
   bar: (el) => live.main?.player?.tapBar(Number(el.dataset.bar)),
   cycle: (el) => changeStatus(el.dataset.st, STATUSES[(STATUSES.indexOf(statusOf(store.items[el.dataset.st])) + 1) % 3]),
   status: (el) => changeStatus(el.dataset.id, el.dataset.to),
@@ -240,5 +240,5 @@ try {
   index = (history.state && history.state.index) || 0;
   if (!history.state) history.replaceState({ index: 0, depth: 0 }, '', location.hash || '#/home');
   show(true);
-} catch (e) { console.error(e); main.innerHTML = '<div class="page"><h1>Loud could not open</h1><p class="gap">Close the app and open it again. If this is the first time, check that you are online.</p></div>'; }
+} catch (e) { console.error(e); main.innerHTML = '<div class="page"><h1>Fourtrack could not open</h1><p class="gap">Close the app and open it again. If this is the first time, check that you are online.</p></div>'; }
 offline();

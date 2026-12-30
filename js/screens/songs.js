@@ -86,7 +86,7 @@ export function songIdeasScreen() {
     <div class="panelbox"><p><b>Pick the one you love most.</b> You will practice it ten times more. If it is above your level, just learn the first riff.</p></div>
     ${SONG_IDEAS.map((g) => `${heading(`Level ${g.level}: ${LEVELS[g.level - 1].title}`)}<div class="weeks">${g.songs.map(card).join('')}</div>`).join('')}
     ${heading('Getting the music')}<ul class="dots"><li>The app does not include songs. Get the guitar tab as a PDF, then add it in Songs. On Ultimate Guitar, the kind marked Pro usually works best.</li><li>Open the song after you add it. If a Play button shows up, the app can play it, slow it down and loop the hard part.</li><li>Sounds wrong next to the recording? The band probably tuned lower. The top of the tab tells you, and the <a href="#/tuner">tuner</a> can do it too.</li></ul>
-    ${heading('Bands to put on loud')}<ul class="dots">${LISTEN.map(([n, w]) => `<li><b>${esc(n)}.</b> ${esc(w)}</li>`).join('')}</ul></div>` };
+    ${heading('Bands to listen to')}<ul class="dots">${LISTEN.map(([n, w]) => `<li><b>${esc(n)}.</b> ${esc(w)}</li>`).join('')}</ul></div>` };
 }
 
 export function songDetailsScreen(id) {

@@ -10,6 +10,7 @@ export function drumKit(ctx) {
     kick: make(0.32, (t) => { turn += (2 * Math.PI * (48 + 120 * Math.exp(-t * 38))) / sr; return Math.tanh(1.8 * Math.sin(turn) * Math.exp(-t * 11)) + 0.25 * rnd() * Math.exp(-t * 350); }),
     snare: make(0.24, (t) => { low += 0.55 * (rnd() - low); return 0.95 * low * Math.exp(-t * 19) + 0.5 * Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t * 28); }),
     hat: make(0.07, (t) => { const x = rnd(); hp = 0.35 * (hp + x - last); last = x; return hp * Math.exp(-t * 75); }),
+    tom: make(0.4, (t) => { turn += (2 * Math.PI * (95 + 70 * Math.exp(-t * 22))) / sr; return Math.sin(turn) * Math.exp(-t * 9); }),
     crash: make(1.3, (t) => { const x = rnd(); hp = 0.5 * (hp + x - last); last = x; return hp * Math.exp(-t * 3.6); }),
   };
 }
@@ -24,6 +25,7 @@ const BEATS = {
   sludge: [...every(1, 4, 'crash', 0.13), ...hits('kick', 1, [0, 0.5, 2.5]), ...hits('snare', 0.9, [1, 3])],
   easy: [...every(1, 4, 'hat', 0.4), ...hits('kick', 0.8, [0, 2]), ...hits('snare', 0.6, [1, 3])],
 };
+export const pattern = (name) => BEATS[name] || [];
 const made = new Map();
 export function beatFor(song, bar) {
   if (bar.beats === 4 && !song.compound && !bar.swing) return BEATS[song.drums] || BEATS.rock;

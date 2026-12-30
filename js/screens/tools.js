@@ -1,13 +1,13 @@
 import { book, CHORD_GROUPS } from '../data.js';
-import { pretty, midiOf } from '../music.js';
-import { esc, TabView } from '../draw.js';
+import { pretty } from '../music.js';
+import { esc } from '../draw.js';
 import { store } from '../store.js';
 import { dayKey } from '../review.js';
 import { guitar, tapNotes } from '../audio.js';
 import { TUNINGS, pitchOf, nearest } from '../pitch.js';
 import { titleBand, heading, chordCard } from '../ui.js';
 
-const nav = (here) => `<nav class="subnav" aria-label="Tools">${[['chords', 'Chords'], ['tuner', 'Tuner'], ['basics', 'Basics']].map(([r, t]) => `<a href="#/${r}" data-tab="1" class="${r === here ? 'here' : ''}">${t}</a>`).join('')}</nav>`;
+const nav = (here) => `<nav class="subnav" aria-label="Tools">${[['chords', 'Chords'], ['tuner', 'Tuner']].map(([r, t]) => `<a href="#/${r}" data-tab="1" class="${r === here ? 'here' : ''}">${t}</a>`).join('')}</nav>`;
 export const chordsScreen = () => ({ title: 'Chords', html: titleBand('Chords', 'Tap a box to hear it') + `<div class="page">${nav('chords')}${CHORD_GROUPS.map((g) => `${heading(g.title)}<p class="soft">${esc(g.sub)}</p><div class="chordgrid wide">${book.chords.filter((c) => c.group === g.id).map((c) => chordCard(c.name, c)).join('')}</div>`).join('')}</div>` });
 export function chordScreen(name) {
   const all = book.chords.filter((c) => c.name === name); if (!all.length) return null;
@@ -17,26 +17,9 @@ export function chordScreen(name) {
     <p class="gap">The top line is the head of the guitar. The left string is the thickest one. An X means skip that string, and an O means play it with no finger.</p></div>` };
 }
 
-export function basicsScreen() {
-  const demo = { barsPerLine: 1, bars: [{ chord: null, beats: 4, slots: 4, labels: ['d', 'd', 'd', 'd'], techniques: [], notes: [[{ string: 6, fret: 0 }], [{ string: 6, fret: 3 }], [{ string: 5, fret: 2 }], [{ string: 6, fret: 0 }, { string: 5, fret: 2 }]] }] };
-  return { title: 'Basics', html: titleBand('Basics', 'Five minutes, then go play') + `<div class="page basics">${nav('basics')}
-    ${heading('Hold it')}<ul class="dots"><li>Sit up and rest the guitar on your leg. Tip the neck up a little, never down.</li><li>Hold the pick between your thumb and the side of your pointer finger. Let only the tip stick out.</li><li>Fretting thumb goes behind the neck. Fingers curl and press with the tips.</li><li>Press right behind the metal fret. Too far back and it buzzes.</li></ul>
-    ${heading('Read tab')}<p>Six lines for six strings. <b>The bottom line is the thickest string</b>, the one closest to your face. The number is the fret. 0 means no finger. Tap the bar to hear it.</p><div class="tabwrap" data-demo></div>
-    <p>That says: thick string open, thick string fret 3, next string fret 2, then two strings at once.</p>
-    ${heading('The strings')}<p>Thick to thin: <b>E A D G B E</b>. Try "Every Angry Dog Growls Before Eating."</p>
-    ${heading('Make it loud')}<ul class="dots"><li>The <b>Fuzz</b> button makes the app sound like a loud amp. On a real amp, turn up the gain.</li><li>No amp? An acoustic works for everything here. Punk does not care.</li><li>Loud is fun, but keep headphones low enough to hear someone talking to you.</li></ul>
-    ${heading('Is this normal?')}<ul class="dots"><li><b>Sore fingertips:</b> yes. Take breaks. They toughen up in a few weeks.</li><li><b>Buzzing notes:</b> yes. Press closer to the fret.</li><li><b>Feeling slow:</b> yes. Everyone you like was slow first.</li><li><b>Pain in your wrist or arm:</b> no. Stop, shake it out, and try again tomorrow.</li></ul>
-    <p class="gap"><a class="btn main" href="#/riff/one-string-stomp">Play your first riff</a></p></div>`,
-  mount(el) {
-    const v = new TabView(el.querySelector('[data-demo]'), demo, { big: true, linkFor: () => '#' });
-    el.querySelector('[data-demo]').onclick = (e) => { e.stopPropagation(); tapNotes(demo.bars[0].notes.map((n) => n.map((x) => ({ ...x, midi: midiOf(x.string, x.fret) }))), { gap: 0.6, onStep: (i) => (i < 0 ? v.clear() : v.mark(0, i, true)) }); };
-    return { destroy: () => v.destroy() };
-  } };
-}
-
 export function tunerScreen() {
   const t = TUNINGS.find((x) => x.id === store.settings.tuning) || TUNINGS[0];
-  return { title: 'Tuner', html: titleBand('Tuner', 'Do this first, every time') + `<div class="page tuner">${nav('tuner')}
+  return { title: 'Tuner', html: titleBand('Tuner', 'Tune up before you play') + `<div class="page tuner">${nav('tuner')}
     <div class="tn-box" data-state="off"><p class="tn-note" aria-live="polite">?</p><div class="tn-dial" aria-hidden="true"><i class="tn-mid"></i><i class="tn-needle"></i></div><p class="tn-say" role="status">Tap Listen, then pick one string</p><button class="btn main tn-go">Listen</button></div>
     <div class="tn-strings">${t.notes.map((n, i) => `<button data-i="${i}" aria-label="Hear string ${6 - i}, ${n}"><b>${n}</b><small>${i === 0 ? 'thickest' : i === 5 ? 'thinnest' : '&nbsp;'}</small></button>`).join('')}</div>
     <p class="soft">The microphone is only used to work out the note. Nothing is recorded or sent. You can also tap a string to hear it and match it by ear.</p>
@@ -64,7 +47,7 @@ export function tunerScreen() {
         strings.forEach((b, i) => b.classList.toggle('now', i === n.index));
         held = good ? held + 1 : 0;
         if (held === 6) { ok.add(n.index); strings[n.index].classList.add('good'); if (ok.size === 6) store.set({ tuned: dayKey() }); }
-        if (good && ok.size === 6) say.textContent = 'All six in tune. Go make noise!';
+        if (good && ok.size === 6) say.textContent = 'All six are in tune';
       }, 70);
     };
     go.onclick = async () => {

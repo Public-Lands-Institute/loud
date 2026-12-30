@@ -4,7 +4,7 @@ import { slotBeat } from './music.js';
 import { drumKit, beatFor } from './drums.js';
 
 class Guitar {
-  constructor() { this.ctx = null; this.cache = new Map(); this.voices = { play: {}, tap: {} }; this.live = { play: new Set(), tap: new Set() }; }
+  constructor() { this.ctx = null; this.cache = new Map(); this.voices = { play: {}, lead: {}, bass: {}, tap: {} }; this.live = { play: new Set(), lead: new Set(), bass: new Set(), tap: new Set() }; }
 
   // Must be called from a tap the first time, or Safari stays silent.
   wake() {
@@ -16,42 +16,55 @@ class Guitar {
   build() {
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     const node = (type, props) => { const n = ctx.createBiquadFilter(); n.type = type; for (const k in props) n[k].value = props[k]; return n; };
-    // Wooden body: a little boom, a little box, softened top.
-    const body = [
-      node('highpass', { frequency: 65, Q: 0.6 }), node('peaking', { frequency: 110, Q: 1.4, gain: 3.5 }),
-      node('peaking', { frequency: 215, Q: 1.6, gain: 3 }), node('peaking', { frequency: 2400, Q: 0.9, gain: 1.5 }),
-      node('highshelf', { frequency: 5000, gain: -6 }),
-    ];
-    body.reduce((a, b) => (a.connect(b), b));
-    const end = body[body.length - 1];
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -10; limit.ratio.value = 5; limit.attack.value = 0.004; limit.release.value = 0.2;
     const room = ctx.createConvolver(), wet = ctx.createGain();
     const len = Math.floor(ctx.sampleRate * 0.9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < len; i++) { l += 0.35 * (Math.random() * 2 - 1 - l); d[i] = l * Math.exp((-6 * i) / len); } }
     room.buffer = ir; wet.gain.value = 0.16;
-    const clean = this.cleanOut = ctx.createGain();
-    end.connect(clean); clean.connect(limit); clean.connect(room); room.connect(wet); wet.connect(limit);
-    limit.connect(ctx.destination); this.out = limit;
-    // The loud amp: thin the bass, push it hard into a soft clip, then a speaker cabinet that takes the fizz off.
-    const drive = ctx.createGain(), clip = ctx.createWaveShaper(), fuzz = this.fuzzOut = ctx.createGain();
-    drive.gain.value = 16; clip.oversample = '4x'; clip.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 6; return Math.tanh(x + 0.15) - Math.tanh(0.15); });
-    const amp = [node('highpass', { frequency: 110, Q: 0.7 }), drive, clip, node('highpass', { frequency: 80, Q: 0.7 }), node('peaking', { frequency: 750, Q: 0.8, gain: -3 }), node('peaking', { frequency: 2200, Q: 1, gain: 4 }), node('lowpass', { frequency: 4200, Q: 0.8 }), node('lowpass', { frequency: 5200, Q: 0.6 }), fuzz];
-    amp.reduce((a, b) => (a.connect(b), b)); fuzz.connect(limit); this.ampIn = amp[0];
+    // Everything meets here. Four layers at full volume are held back and rounded off, so they get dense but never crackle.
+    const glue = ctx.createDynamicsCompressor(), round = this.final = ctx.createWaveShaper(); glue.threshold.value = -4; glue.knee.value = 4; glue.ratio.value = 20; glue.attack.value = 0.002; glue.release.value = 0.12;
+    round.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2, a = Math.abs(x); return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); });
+    const half = ctx.createGain(); half.gain.value = 0.42; glue.connect(half); half.connect(round); round.connect(ctx.destination);
+    limit.connect(glue); this.out = limit; room.connect(wet); wet.connect(limit);
+    // One amp for each layer. Two guitars pushed through the same distortion turn to mud, so each gets its own.
+    const curve = (push) => Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * push; return Math.tanh(x + 0.15) - Math.tanh(0.15); });
+    const strip = (body, front, back, drive, level) => {
+      const input = ctx.createGain(), clean = ctx.createGain(), fuzz = ctx.createGain(), out = ctx.createGain(), push = ctx.createGain(), clip = ctx.createWaveShaper();
+      push.gain.value = drive; clip.oversample = '4x'; clip.curve = curve(6); fuzz.gain.value = 0;
+      [input, ...body, clean, out].reduce((a, b) => (a.connect(b), b)); [input, ...front, push, clip, ...back, fuzz, out].reduce((a, b) => (a.connect(b), b));
+      const send = ctx.createGain(); clean.connect(send); send.connect(room); out.connect(limit); return { input, clean, fuzz, out, send, level };
+    };
+    const wood = () => [node('highpass', { frequency: 65, Q: 0.6 }), node('peaking', { frequency: 110, Q: 1.4, gain: 3.5 }), node('peaking', { frequency: 215, Q: 1.6, gain: 3 }), node('peaking', { frequency: 2400, Q: 0.9, gain: 1.5 }), node('highshelf', { frequency: 5000, gain: -6 })];
+    const cab = (mid) => [node('highpass', { frequency: 80, Q: 0.7 }), node('peaking', { frequency: 750, Q: 0.8, gain: mid }), node('peaking', { frequency: 2200, Q: 1, gain: 4 }), node('lowpass', { frequency: 4200, Q: 0.8 }), node('lowpass', { frequency: 5200, Q: 0.6 })];
+    this.strips = {
+      play: strip(wood(), [node('highpass', { frequency: 110, Q: 0.7 })], cab(-3), 16, 0.19),
+      lead: strip(wood(), [node('highpass', { frequency: 180, Q: 0.7 })], cab(3), 18, 0.17),
+      bass: strip([node('highpass', { frequency: 32, Q: 0.6 }), node('peaking', { frequency: 85, Q: 0.9, gain: 4 }), node('peaking', { frequency: 700, Q: 0.9, gain: 3 }), node('lowpass', { frequency: 2600, Q: 0.6 })], [node('highpass', { frequency: 40, Q: 0.6 })], [node('lowpass', { frequency: 1800, Q: 0.7 })], 5, 0.26),
+    };
     const kit = this.kit = ctx.createGain(), kitLimit = ctx.createDynamicsCompressor(); kitLimit.threshold.value = -8; kitLimit.ratio.value = 4; kitLimit.attack.value = 0.002; kitLimit.release.value = 0.1;
-    kit.connect(kitLimit); kitLimit.connect(ctx.destination); this.drums = drumKit(ctx);
-    this.bus = { play: ctx.createGain(), tap: ctx.createGain(), click: ctx.createGain() };
-    for (const b of [this.bus.play, this.bus.tap]) { b.connect(body[0]); b.connect(this.ampIn); } this.bus.click.connect(ctx.destination);
-    this.setGuitar(this.guitarOn ?? true, true); this.setBeat(this.beat ?? 'drums', true); this.setFuzz(this.fuzzOn ?? false, true);
+    kit.connect(kitLimit); kitLimit.connect(glue); this.drums = drumKit(ctx);
+    this.bus = { click: ctx.createGain() }; this.bus.click.connect(ctx.destination);
+    for (const k of ['play', 'lead', 'bass', 'tap']) { this.bus[k] = ctx.createGain(); this.bus[k].gain.value = 0.75; if (k !== 'tap') this.bus[k].connect(this.strips[k].input); }
+    this.tapTo(this.tapLayer || 'play'); this.setVolumes(this.volumes);
+    this.setGuitar(this.guitarOn ?? true, true); this.setBeat(this.beat ?? 'drums', true); for (const k of ['play', 'lead', 'bass']) this.setFuzz(!!this.fuzz?.[k], true, k);
   }
   setGuitar(on, now) { this.guitarOn = on; if (this.ctx) this.bus.play.gain.setTargetAtTime(on ? 0.75 : 0, this.ctx.currentTime, now ? 0.001 : 0.02); }
-  setFuzz(on, now) { this.fuzzOn = on; if (!this.ctx) return; const t = this.ctx.currentTime, k = now ? 0.001 : 0.02; this.cleanOut.gain.setTargetAtTime(on ? 0 : 1, t, k); this.fuzzOut.gain.setTargetAtTime(on ? 0.19 : 0, t, k); }
+  setFuzz(on, now, layer = 'play') {
+    (this.fuzz ||= {})[layer] = on; if (layer === 'play') this.fuzzOn = on; if (!this.ctx) return;
+    const s = this.strips[layer], t = this.ctx.currentTime, k = now ? 0.001 : 0.02; s.clean.gain.setTargetAtTime(on ? 0 : 1, t, k); s.fuzz.gain.setTargetAtTime(on ? s.level : 0, t, k);
+  }
+  // Loudness of each layer, where 1 is normal. Nothing given puts them all back.
+  setVolumes(v = null) { this.volumes = v; if (!this.ctx) return; const t = this.ctx.currentTime; for (const k of ['play', 'lead', 'bass']) for (const g of [this.strips[k].out, this.strips[k].send]) g.gain.setTargetAtTime(v ? v[k] : 1, t, 0.02); this.kitGain(); }
+  kitGain(now) { if (this.ctx) this.kit.gain.setTargetAtTime(this.beat === 'drums' ? 0.75 * (this.volumes ? this.volumes.drums : 1) : 0, this.ctx.currentTime, now ? 0.001 : 0.02); }
+  // Which amp a tapped note is heard through.
+  tapTo(layer) { this.tapLayer = layer; if (!this.ctx) return; this.bus.tap.disconnect(); this.bus.tap.connect(this.strips[layer].input); }
   // What keeps time: 'drums', 'click' or 'off'.
-  setBeat(beat, now) { this.beat = beat; this.setClick(beat === 'click', now); if (this.ctx) this.kit.gain.setTargetAtTime(beat === 'drums' ? 0.75 : 0, this.ctx.currentTime, now ? 0.001 : 0.02); }
-  hit(what, when, vel) {
+  setBeat(beat, now) { this.beat = beat; this.setClick(beat === 'click', now); this.kitGain(now); }
+  hit(what, when, vel, ch = 'play') {
     const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
     src.buffer = this.drums[what]; gain.gain.value = vel; src.connect(gain); gain.connect(this.kit); src.start(when);
-    const v = { src, gain, when }; this.live.play.add(v); src.onended = () => this.live.play.delete(v);
+    const v = { src, gain, when }; this.live[ch].add(v); src.onended = () => this.live[ch].delete(v);
   }
   setClick(on, now) { this.clickOn = on; if (this.ctx) this.bus.click.gain.setTargetAtTime(on ? 0.5 : 0, this.ctx.currentTime, now ? 0.001 : 0.02); }
 
@@ -115,6 +128,7 @@ class Guitar {
   // Stop everything on a channel now, including notes already queued.
   stop(ch) {
     if (!this.ctx) return;
+    if (ch === 'play') { this.stop('lead'); this.stop('bass'); }
     const t = this.ctx.currentTime;
     for (const v of this.live[ch]) { v.gain.gain.cancelScheduledValues(t); v.gain.gain.setTargetAtTime(0, t, 0.03); v.src.stop(t + 0.2); }
     this.voices[ch] = {};
@@ -164,6 +178,7 @@ export class Transport {
     if (session !== this.session || !this.playing) return;
     this.song = song;
     for (const b of song.bars) for (const s of b.steps) if (s) for (const n of s.notes) guitar.buffer(n.midi, n.soft);
+    if (song.layered) for (const b of song.bars) for (const e of b.events) if (e.step) for (const n of e.step.notes) guitar.buffer(n.midi, n.soft);
     const [a] = this.span();
     this.bar = from ?? a; this.slot = 0; this.counting = true; this.ended = null; this.queue = [];
     this.time = guitar.ctx.currentTime + 0.12;
@@ -192,11 +207,13 @@ export class Transport {
     }
     if (!this.counting) {
       if (b.steps[i]) guitar.step('play', b.steps[i], t);
-      this.queue.push({ t, bar: this.bar, slot: i, sound: !!b.steps[i] });
+      this.queue.push({ t, bar: this.bar, slot: i, sound: !!b.steps[i] || !!this.song.layered });
     }
     const here = slotBeat(i, b), next = i + 1 === b.slots ? b.beats : slotBeat(i + 1, b);
     const secs = 60 / (this.bpm * (b.rate || 1));
-    if (!this.counting) for (const [beat, what, vel] of beatFor(this.song, b)) if (beat >= here - 1e-6 && beat < next - 1e-6) guitar.hit(what, t + (beat - here) * secs, vel);
+    // Layered songs keep their own notes and drums, at any point in the bar.
+    if (!this.counting && this.song.layered) { for (const e of b.events) if (e.beat >= here - 1e-6 && e.beat < next - 1e-6) { const w = t + (e.beat - here) * secs; if (e.drum) guitar.hit(e.drum, w, e.vel); else guitar.step(e.layer, e.step, w); } }
+    else if (!this.counting) for (const [beat, what, vel] of beatFor(this.song, b)) if (beat >= here - 1e-6 && beat < next - 1e-6) guitar.hit(what, t + (beat - here) * secs, vel);
     this.time += (next - here) * secs;
     if (++this.slot < b.slots) return;
     this.slot = 0;

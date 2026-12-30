@@ -9,12 +9,12 @@ import { titleBand, heading, pieceRow, jamRow, segment, reviewBox, chordCard, ch
 
 export function riffsScreen() {
   const now = currentLevel().n;
-  return { title: 'Riffs', live: true, html: titleBand('Riffs and Drills', 'Drills make your fingers obey. Riffs are the reward') + `<div class="page">${riffNav('riffs')}
-    ${LEVELS.map((l) => { const p = progress(l.n); return `<section class="lv${l.n === now ? ' mine' : ''}">${heading(`${l.n}. ${l.title}`, earned(l.n) ? 'Pin earned' : `${p.done} of ${p.total}`)}<p class="soft">${esc(l.sub)}</p><ul class="exlist">${levelPieces(l.n).map(pieceRow).join('')}</ul></section>`; }).join('')}
+  return { title: 'Practice', live: true, html: titleBand('Practice', 'Finger drills and riffs in six levels') + `<div class="page">${riffNav('riffs')}
+    ${LEVELS.map((l) => { const p = progress(l.n); return `<section class="lv${l.n === now ? ' mine' : ''}">${heading(`${l.n}. ${l.title}`, earned(l.n) ? 'Complete' : `${p.done} of ${p.total}`)}<p class="soft">${esc(l.sub)}</p><ul class="exlist">${levelPieces(l.n).map(pieceRow).join('')}</ul></section>`; }).join('')}
     <p class="soft gap">Nothing is locked. Jump ahead whenever you want, and come back when it gets too hard.</p></div>` };
 }
 export function jamsScreen() {
-  return { title: 'Jam', html: titleBand('Jam', 'Just you, some chords and a drummer who never gets tired') + `<div class="page"><ul class="exlist jams">${JAMS.map(jamRow).join('')}</ul>
+  return { title: 'Jam', html: titleBand('Practice', 'Play chords along with the drums') + `<div class="page">${riffNav('jams')}<ul class="exlist jams">${JAMS.map(jamRow).join('')}</ul>
     ${heading('How to jam')}<ul class="dots"><li>Tap <b>Play</b> and hit the chord in the bright box.</li><li>Tap <b>Guitar</b> to turn the app's guitar off. Now it is only you and the drums.</li><li>Lost? Stop, wait for the first box, and jump back in. Real bands do this all the time.</li></ul></div>` };
 }
 const niceDay = (key) => new Date(key + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -35,9 +35,9 @@ export function riffScreen(key) {
     html: `<div class="page ex-page"><div class="ex-head"><div><h1>${esc(ex.title)}</h1><p class="ex-meta"><b class="kind">${ex.kind === 'drill' ? 'Finger drill' : 'Riff'}</b><b>${ex.tempoMin} to ${ex.tempoMax} bpm</b></p></div></div>
       <p class="tip">${esc(pretty(ex.tip))}</p>${reviewBox(id)}
       ${names.length ? `<div class="shapes">${names.map((c) => chordCard(c, shapesFor(c, book.chords).book[0], { small: true, caption: ' ' })).join('')}</div>` : ''}
-      <div class="tabwrap"></div><p class="soft keyline">${key2}. <a href="#/basics">How to read tab</a></p>
+      <div class="tabwrap"></div><p class="soft keyline">${key2}.</p>
       <div class="ex-foot"><div>${segment(id)}<p class="best" data-best="${id}">${bestInner(id)}</p></div>
-        <label class="notebox">Your note<input type="text" maxlength="200" data-note="${id}" value="${esc(item.note || '')}" placeholder="Such as: bar 2 is evil"></label></div>
+        <label class="notebox">Your note<input type="text" maxlength="200" data-note="${id}" value="${esc(item.note || '')}" placeholder="Such as: watch bar 2"></label></div>
       <div class="steps">${step(prev, 'prev')}${step(next, 'next')}</div></div>`,
     mount(el, app) {
       const view = new TabView(el.querySelector('.tabwrap'), ex, { big: store.settings.big, linkFor: (c) => href(route('chord', c)) });

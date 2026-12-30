@@ -1,4 +1,4 @@
-// Works out what to play today and which pins are earned. No screen code here.
+// Works out what to play today and which levels are complete. No screen code here.
 import { LEVELS, JAMS, levelPieces } from './riffs.js';
 import { store } from './store.js';
 import { statusOf, dayKey, dayNumber, addDays, reviewsToday } from './review.js';

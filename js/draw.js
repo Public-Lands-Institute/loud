@@ -33,8 +33,8 @@ export function chordBox(name, shape) {
   return `<svg class="chordbox" viewBox="${start > 9 ? 6 : 0} 0 154 ${y0 + rows * dy + 24}" aria-hidden="true">${s}</svg>`;
 }
 
-const staff = (x0, x1, y, gap) => { let s = ''; for (let i = 0; i < 6; i++) s += L(x0, y + i * gap, x1, y + i * gap, 1.1, '#8A8A8A'); return s; };
-const clef = (y, gap) => ['T', 'A', 'B'].map((c, i) => T(17, y + gap * (1.35 + i * 1.3), c, 'tab-clef', `style="font-size:${gap * 0.82}px"`)).join('');
+const staff = (x0, x1, y, gap, n = 6) => { let s = ''; for (let i = 0; i < n; i++) s += L(x0, y + i * gap, x1, y + i * gap, 1.1, '#8A8A8A'); return s; };
+const clef = (y, gap, n = 6) => ['T', 'A', 'B'].map((c, i) => T(17, y + gap * (1.35 + i * 1.3 - (6 - n) * 0.5), c, 'tab-clef', `style="font-size:${gap * 0.82}px"`)).join('');
 
 // Exercise tab. Redraws itself to fit the width it is given.
 export class TabView {
@@ -48,7 +48,7 @@ export class TabView {
   }
   destroy() { this.watch.disconnect(); }
   perLine(width, size) {
-    const slots = this.ex.bars[0].slots, need = Math.max(4, Math.min(slots, 8)) * size * 1.03 + 36 * (size / 26);
+    const slots = this.ex.bars[0].at ? 8 : this.ex.bars[0].slots, need = Math.max(4, Math.min(slots, 8)) * size * 1.03 + 36 * (size / 26);
     const n = this.ex.barsPerLine, fits = Math.floor((width - 44) / need);
     for (const c of n === 3 ? [3, 1] : [n, 4, 2, 1]) if (c <= n && c <= fits) return c;
     return 1;
@@ -69,17 +69,17 @@ export class TabView {
   line(from, to, per, width, want) {
     const bars = this.ex.bars.slice(from, to), left = 40, right = width - 1.5;
     const barW = (right - left) / per, padL = Math.min(30, barW * 0.12), padR = 8;
-    const slotW = (b) => (barW - padL - padR) / b.slots;
+    const slotW = (b) => (barW - padL - padR) / (b.at ? 8 : b.slots);
     const size = Math.min(want, slotW(bars[0]) * 1.45), gap = Math.max(want * 0.86, 20);
     const small = Math.max(17, size * 0.8), chordSize = this.big ? 27 : 22;
     const arcs = bars.some((b) => (b.techniques || []).length), top = chordSize + 18 + (arcs ? small + 14 : 10);
-    const Y = (st) => top + (st - 1) * gap, low = Y(6), stem = low + 14, stemEnd = stem + 24;
+    const Y = (st) => top + (st - 1) * gap, strings = this.ex.strings || 6, low = Y(strings), stem = low + 14, stemEnd = stem + 24;
     const rows = Math.max(0, ...bars.flatMap((b) => (b.labels || []).map((l) => (l ? l.length : 0))));
     const pmY = stemEnd + 12 + rows * (small + 1) + small, pm = bars.some((b) => (b.pm || []).length);
     const height = stemEnd + 12 + rows * (small + 1) + 8 + (pm ? small + 8 : 0), end = left + barW * bars.length;
-    let back = '', s = staff(1.5, end, top, gap) + L(1.5, top, 1.5, low, 1.6) + clef(top, gap), front = '';
+    let back = '', s = staff(1.5, end, top, gap, strings) + L(1.5, top, 1.5, low, 1.6) + clef(top, gap, strings), front = '';
     bars.forEach((b, k) => {
-      const n = from + k, bx = left + k * barW, w = slotW(b), X = (i) => bx + padL + (i + 0.5) * w - w * 0.15;
+      const n = from + k, bx = left + k * barW, w = slotW(b), X = (i) => bx + padL + ((b.at ? b.at[i] / 24 : i) + 0.5) * w - w * 0.15; // b.at is for notes placed anywhere in the bar
       back += `<g class="tb" data-act="bar" data-bar="${n}" role="button" tabindex="0" aria-label="${esc(b.about || `Play from bar ${n + 1}`)}"><rect class="tb-bg" x="${bx + 1}" y="${chordSize + 12}" width="${barW - 2}" height="${height - chordSize - 14}" rx="16"/></g>`;
       s += L(bx + barW, top, bx + barW, low, 1.8);
       b.notes.forEach((notes, i) => {
@@ -97,8 +97,8 @@ export class TabView {
       });
       // Stems, joined by a beam inside each beat.
       const perBeat = b.slots / b.beats;
-      for (let q = 0; q < b.slots; q += perBeat) {
-        const on = []; for (let i = q; i < q + perBeat; i++) if (b.notes[i].length) on.push(i);
+      for (let beat = 0, q = 0; beat < b.beats; q = ++beat * perBeat) {
+        const on = []; if (b.at) b.at.forEach((at, i) => { if (Math.floor(at / 48) === beat) on.push(i); }); else for (let i = q; i < q + perBeat; i++) if (b.notes[i].length) on.push(i);
         for (const i of on) s += L(X(i), stem, X(i), stemEnd, 1.6);
         if (on.length > 1) for (let d = 0; d < (perBeat === 4 ? 2 : 1); d++) s += `<rect x="${X(on[0]) - 0.8}" y="${stemEnd - 2 - d * 7}" width="${X(on[on.length - 1]) - X(on[0]) + 1.6}" height="4" fill="${INK}"/>`;
       }

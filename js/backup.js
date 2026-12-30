@@ -55,7 +55,7 @@ export async function makeBackup(step = () => {}) {
     const name = used.has(base.toLowerCase()) ? `${base} (${id.slice(0, 6)})` : base; used.add(name.toLowerCase());
     z.add(`PDFs/${name}.pdf`, new Uint8Array(bytes)); saved++;
   }
-  return { file: new File(z.parts(), `loud-backup-${dayKey()}.zip`, { type: 'application/zip' }), saved, missing };
+  return { file: new File(z.parts(), `fourtrack-backup-${dayKey()}.zip`, { type: 'application/zip' }), saved, missing };
 }
 
 // Reads a backup, or an older progress file with no PDFs. PDFs go in first, so progress never points at songs that did not fit.
